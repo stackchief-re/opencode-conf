@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>Редактор конфига OpenCode</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234176e6'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='17' font-weight='bold' text-anchor='middle' fill='white'%3E%7B%7D%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/fonts.css" />
+<link rel="stylesheet" href="/app.css" />
+<script src="/theme.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo">{ }</div>
+  <div class="brand">
+    <b>opencode config</b>
+    <span id="filePath">…</span>
+  </div>
+  <div class="path-chip" id="summary"><i></i> …</div>
+  <div class="spacer"></div>
+  <div class="status" id="status"><i></i> Загрузка…</div>
+  <button class="btn ghost" id="btnReload" title="Прочитать файл заново">Перечитать</button>
+  <button class="btn ghost" id="btnDiscard" title="Отменить все несохранённые правки">Отменить</button>
+  <button class="btn primary" id="btnSave">Сохранить <span class="kbd">Ctrl S</span></button>
+  <button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Тёмная тема" title="Тёмная тема">
+    <span class="tt-knob">
+      <svg class="tt-ico tt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+      <svg class="tt-ico tt-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </span>
+  </button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="providers">Провайдеры и модели <span class="cnt" id="cntProviders">0</span></button>
+  <button class="tab" data-tab="fetcher">Fetcher моделей</button>
+  <button class="tab" data-tab="raw">Raw JSONC</button>
+  <button class="tab" data-tab="template">Шаблон</button>
+</nav>
+
+<main>
+  <div class="diskbar hidden" id="diskBar">
+    <span class="dot"></span>
+    <span>Файл на диске изменился — в редакторе открыта старая версия.</span>
+    <div class="spacer"></div>
+    <button class="btn sm" id="diskReload">Перечитать</button>
+    <button class="btn sm ghost" id="diskHide">Скрыть</button>
+  </div>
+  <!-- ================= Провайдеры ================= -->
+  <section class="page active" id="page-providers">
+    <aside class="side">
+      <div class="side-head">
+        <div class="side-title"><span>Провайдеры</span></div>
+        <div class="search">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <input id="provSearch" placeholder="Поиск провайдера…" />
+        </div>
+      </div>
+      <div class="prov-list" id="provList"></div>
+      <div class="side-title root-title">
+        <span>Корень конфига</span>
+        <button class="icon-btn" id="btnAddRoot" title="Добавить ключ верхнего уровня">+</button>
+      </div>
+      <div class="root-list" id="rootList"></div>
+      <div class="side-foot">
+        <button class="btn sm" id="btnAddProvider">+ Новый провайдер</button>
+      </div>
+    </aside>
+    <div class="pane" id="provPane"></div>
+  </section>
+
+  <!-- ================= Fetcher ================= -->
+  <section class="page" id="page-fetcher">
+    <div class="fpage">
+      <div class="pane" id="fetchPane">
+        <div class="wrap">
+          <div class="pane-head">
+            <div class="prov-title">
+              <h1>Fetcher моделей</h1>
+              <p>Забирает список моделей у провайдера и добавляет выбранные в конфиг вместе с лимитами.</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-body">
+              <div class="fbar">
+                <div class="field" style="flex:0 0 210px">
+                  <label>Провайдер</label>
+                  <select class="select" id="fSource"></select>
+                </div>
+                <div class="field">
+                  <label>baseURL</label>
+                  <input class="input mono" id="fBase" placeholder="https://api.example.com/v1" />
+                </div>
+                <div class="field">
+                  <label>API key</label>
+                  <input class="input mono" id="fKey" placeholder="ключ провайдера" />
+                </div>
+                <button class="btn primary" id="fFetch" style="height:34px">Получить модели</button>
+              </div>
+              <div class="hint" id="fStatus">Выберите провайдера из конфига или введите baseURL и ключ вручную.</div>
+            </div>
+          </div>
+
+          <div class="ftable-head">
+            <div class="search" style="width:280px;height:32px">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+              <input id="fFilter" placeholder="Фильтр по id или названию…" />
+            </div>
+            <span class="chip" id="fCount">—</span>
+            <div class="spacer"></div>
+            <span class="hint">Хостер пишется суффиксом <code>@provider=…</code></span>
+          </div>
+
+          <div class="table-wrap" id="fetchTable"></div>
+
+          <div class="selbar">
+            <span class="n">Выбрано: <b id="selCount">0</b></span>
+            <span class="hint" id="fTargetHint">Добавим в <b>—</b></span>
+            <select class="select hidden" id="fTarget" style="width:180px;height:30px"></select>
+            <div class="spacer"></div>
+            <button class="btn" id="fClear">Снять выделение</button>
+            <button class="btn primary" id="fAdd" disabled>Добавить модели</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Raw ================= -->
+  <section class="page" id="page-raw">
+    <div class="rawpage">
+      <div class="rawbar">
+        <div class="valid" id="rawValid"><i></i> —</div>
+        <button class="btn sm" id="rawCheck">Проверить</button>
+        <button class="btn sm" id="rawFormat">Форматировать</button>
+        <button class="btn sm primary" id="rawSave">Сохранить</button>
+      </div>
+      <div class="editor" id="rawEditor">
+        <div class="gutter"><div id="rawGutter"></div></div>
+        <div class="codearea">
+          <pre class="hl" id="rawHl"></pre>
+          <textarea id="rawInput" spellcheck="false" wrap="off"></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Шаблон ================= -->
+  <section class="page" id="page-template">
+    <div class="pane">
+      <div class="wrap">
+      <div class="pane-head">
+        <div class="prov-title">
+          <h1>Шаблон</h1>
+          <p>Шаблон используется кнопкой «Вернуть дефолт» в редакторе провайдеров.</p>
+        </div>
+      </div>
+
+      <div class="bgrid">
+        <div class="card">
+          <h3>Шаблон по умолчанию</h3>
+          <p>Сюда вернётся конфиг по кнопке «Вернуть дефолт». Файл: <code id="tplPath">…</code></p>
+          <textarea class="input mono tpl" id="tplText" spellcheck="false"></textarea>
+          <div class="brow-actions">
+            <button class="btn sm" id="tplSave">Сохранить шаблон</button>
+            <button class="btn danger sm" id="tplRestore">Вернуть дефолт</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Текущее состояние</h3>
+          <p id="curInfo">…</p>
+          <div class="chips" id="curChips"></div>
+          <div class="brow-actions">
+            <button class="btn sm" id="curReload">Перечитать файл</button>
+            <button class="btn sm" id="curCopyPath">Скопировать путь</button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= Шторка модели ================= -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="d-head">
+    <h3 id="dTitle">Модель</h3>
+    <span class="chip b" id="dProv"></span>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="dClose" title="Закрыть">✕</button>
+  </div>
+  <div class="d-body" id="dBody"></div>
+  <div class="d-foot">
+    <button class="btn danger" id="dDelete">Удалить модель</button>
+    <div class="spacer"></div>
+    <button class="btn" id="dCancel">Отмена</button>
+    <button class="btn primary" id="dApply">Готово</button>
+  </div>
+</aside>
+
+<!-- ================= Модалка ================= -->
+<div class="modal-scrim" id="modalScrim"></div>
+<div class="modal" id="modal">
+  <div class="d-head">
+    <h3 id="modalTitle">Заголовок</h3>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="modalClose">✕</button>
+  </div>
+  <div class="modal-body" id="modalBody"></div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<datalist id="hostList"></datalist>
+<datalist id="drawerHostList"></datalist>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

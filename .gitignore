@@ -1,0 +1,9 @@
+# Portable Node.js runtime — download it separately, it is not source.
+bin/node.exe
+
+# Editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
